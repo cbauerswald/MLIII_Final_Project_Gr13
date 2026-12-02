@@ -4,7 +4,7 @@ Shared runner for the fracture project (FracAtlas), modeled on the Assignment 2 
 Put this file in the SAME FOLDER as the homework files it imports:
     VGG16.py               for vgg16_pretrained
     transfer_learning.py   for resnet18_pretrained, mobilenetv2_pretrained
-    ResNet.py              for resnet18_scratch
+    ResNet18Scratch.py     for resnet18_scratch
     NiN.py                 for nin_scratch
 You only need the files for the models you run.
 
@@ -343,7 +343,7 @@ def build_model(model_name, num_classes=2, freeze=True):
         return tl.get_pretrained_model(PRETRAINED[model_name], num_classes=num_classes,
                                        feature_extract=freeze)
     if model_name == "resnet18_scratch":
-        return load_homework_module("ResNet18Scratch").ResNet18Scratch([2,2,2,2], num_classes=num_classes)
+        return load_homework_module("ResNet18Scratch").ResNet18Scratch(num_classes=num_classes)
     if model_name == "nin_scratch":
         model = load_homework_module("NiN").NiN(num_classes=num_classes)
         out_block = model.sequential[6]                  # output NiNBlock; its last layer is a ReLU

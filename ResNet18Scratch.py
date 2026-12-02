@@ -1,6 +1,5 @@
 import torch
 from torch import nn
-from torch.nn import functional as F
 
 class ConvBNReLU(nn.Sequential):
 
@@ -38,7 +37,7 @@ class BasicResNetBlock(nn.Module):
         return self.ReLU(out)
 
 class ResNet18Scratch(nn.Module):
-    def __init__(self, layers, num_classes=2):
+    def __init__(self, layers=(2, 2, 2, 2), num_classes=2):
         super(ResNet18Scratch, self).__init__()
         self.in_channels = 64
         self.conv1 = ConvBNReLU(3, 64, kernel_size=7, stride=2, padding=3)
@@ -49,6 +48,17 @@ class ResNet18Scratch(nn.Module):
         self.layer4 = self._make_layer(512, layers[3], stride=2)
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
         self.fc = nn.Linear(512, num_classes)
+        for m in self.modules():
+            if isinstance(m, nn.Conv2d):
+                nn.init.kaiming_normal_(m.weight, mode="fan_out", nonlinearity="relu")
+            elif isinstance(m, nn.BatchNorm2d):
+                nn.init.ones_(m.weight)
+                nn.init.zeros_(m.bias)
+        
+        # zero-init the last BN in each residual block, so every block starts as an identity mapping
+        for m in self.modules():
+            if isinstance(m, BasicResNetBlock):
+                nn.init.zeros_(m.conv2[1].weight)
 
     def _make_layer(self, out_channels, blocks, stride=1):
         layers = []
