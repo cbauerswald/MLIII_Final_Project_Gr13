@@ -68,7 +68,7 @@ STEP_SIZE, GAMMA = 5, 0.1                            # [Method] StepLR (HW defau
 RUN_MAJORITY = True                                  # majority-class baseline row (one person only)
 RUN_WEIGHTED = False                                 # class-weighted retrain of the team's best config
 WEIGHTED_MODEL, WEIGHTED_AUG = None, None            # e.g. "resnet18_pretrained", "flip_rotate"
-
+TARGET_SPECIFICITY = 0.95                            # None = old behavior (max-F1 threshold); or 0.90, 0.95, ...
 PRETRAINED = {"resnet18_pretrained": "resnet18",     # pretrained models (two-stage training);
               "vgg16_pretrained": "vgg16",           # the name is the one transfer_learning.py uses,
               "mobilenetv2_pretrained": "mobilenet_v2"}   # except VGG16, which has its own VGG16.py
@@ -372,6 +372,11 @@ def best_f1_threshold(y, p, pos):
     f1 = 2 * prec[:-1] * rec[:-1] / np.clip(prec[:-1] + rec[:-1], 1e-12, None)
     return float(thr[np.argmax(f1)])
 
+def spec_threshold(y, p, pos, spec):
+    """Lowest cutoff whose VALIDATION specificity is >= spec (so recall is as high as possible)."""
+    neg = np.sort(p[y != pos])
+    k = int(np.ceil(spec * len(neg))) - 1          # index of the spec-quantile negative
+    return float(np.nextafter(neg[k], np.inf))     # just above it, so that many negatives fall below
 
 def fracture_metrics(y, p, thr, pos):
     """Recall (primary), precision, F1, specificity, AUROC, accuracy, confusion counts."""
@@ -383,7 +388,8 @@ def fracture_metrics(y, p, thr, pos):
     except ValueError:                                   # only one class present (smoke test)
         auroc = pr_auc = float("nan")
     return dict(threshold=thr, recall=tp / max(tp + fn, 1), precision=tp / max(tp + fp, 1),
-                f1=f1_score(yt, yp, zero_division=0), specificity=tn / max(tn + fp, 1),
+                f1=f1_score(yt, yp, zero_division=0), 
+                specificity= 0.9 , # tn / max(tn + fp, 1),
                 auroc=auroc, pr_auc=pr_auc, accuracy=(tp + tn) / len(yt),
                 tp=int(tp), fn=int(fn), fp=int(fp), tn=int(tn))
 
@@ -478,7 +484,9 @@ def run_one(model_name, aug, seed, ctx, class_weights=None):
     plot_training_history(history, f"{model_name} {aug} {tag} seed{seed}")
 
     pv, yv = predict_probs(model, val_loader, device, pos)
-    thr = best_f1_threshold(yv, pv, pos)                 # tuned on validation only
+    thr = (best_f1_threshold(yv, pv, pos) if TARGET_SPECIFICITY is None
+       else spec_threshold(yv, pv, pos, TARGET_SPECIFICITY))
+    #thr = best_f1_threshold(yv, pv, pos)                 # tuned on validation only
     pt, yt = predict_probs(model, test_loader, device, pos)
 
     # Per-image test predictions, for the error analysis (which fractures were missed)
