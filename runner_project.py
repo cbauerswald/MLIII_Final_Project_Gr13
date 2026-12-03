@@ -389,7 +389,7 @@ def fracture_metrics(y, p, thr, pos):
         auroc = pr_auc = float("nan")
     return dict(threshold=thr, recall=tp / max(tp + fn, 1), precision=tp / max(tp + fp, 1),
                 f1=f1_score(yt, yp, zero_division=0), 
-                specificity= 0.9 , # tn / max(tn + fp, 1),
+                specificity= tn / max(tn + fp, 1),
                 auroc=auroc, pr_auc=pr_auc, accuracy=(tp + tn) / len(yt),
                 tp=int(tp), fn=int(fn), fp=int(fp), tn=int(tn))
 
