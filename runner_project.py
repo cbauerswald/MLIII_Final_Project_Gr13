@@ -68,6 +68,7 @@ STEP_SIZE, GAMMA = 5, 0.1                            # [Method] StepLR (HW defau
 RUN_MAJORITY = True                                  # majority-class baseline row (one person only)
 RUN_WEIGHTED = False                                 # class-weighted retrain of the team's best config
 WEIGHTED_MODEL, WEIGHTED_AUG = None, None            # e.g. "resnet18_pretrained", "flip_rotate"
+RUN_384_AFTER = True                                 #based on M2 feedback, after 224x 224 results finish this runs for just pretrained resnet, no aug, same seeds, into sep folder. set equal to false to run just orig 224 runs
 TARGET_SPECIFICITY = 0.95                            # None = old behavior (max-F1 threshold); or 0.90, 0.95, ...
 PRETRAINED = {"resnet18_pretrained": "resnet18",     # pretrained models (two-stage training);
               "vgg16_pretrained": "vgg16",           # the name is the one transfer_learning.py uses,
@@ -569,4 +570,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main()                                               #original experiments at 224x224
+    if RUN_384_AFTER:
+        IMAGE_SIZE = 384                                 # the only experimental change
+        OUT_DIR = "smoke_outputs_384" if SMOKE_TEST else "project_outputs_384"   # keeps 224 results safe
+        MODELS_TO_RUN = ["resnet18_pretrained"]
+        AUG_SETTINGS = ["none"]
+        RUN_MAJORITY = False
+        RUN_WEIGHTED = False
+        print("\n" + "#" * 60 + "\nResolution ablation: pretrained ResNet18, 384x384\n" + "#" * 60)
+        main()
